@@ -1,0 +1,7 @@
+/obj/
+# TI-99/4A ROMs, modules and disks for testing: copyrighted, never committed.
+/roms/
+*.Bin
+*.bin
+*.dsk
+*.Dsk

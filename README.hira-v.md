@@ -1,0 +1,81 @@
+# TI99sim.app: TI-99/Sim on Hira-V
+
+A TI-99/4A with its 32K memory expansion and speech synthesizer, from Marc
+Rousseau's [TI-99/Sim](https://www.mrousseau.org/programs/ti99sim/) 0.16.0
+(GPLv2 or later, `ti99sim/COPYING`). Only its chips are taken: the TMS9900
+CPU (`tms9900.cpp`, `opcodes.cpp`), the TMS9901 (keyboard, joysticks, timer),
+the TMS9918A VDP's registers and memory, the TMS9919 sound chip's registers,
+the TMS5220 speech synthesizer, and the machine that wires them
+(`ti994a.cpp`). Not its SDL frontend, its `.ctg` cartridge files, its disk
+controller and disk tools, or its utilities.
+
+| | |
+|---|---|
+| `ti99sim/` | the chips, as upstream, with the changes below |
+| `hirav/glue.cpp` | the machine around them: the console and cartridge as memory, the VDP's picture, the sound chip's samples, the frame loop |
+| `hirav/compat.cpp`, `hirav/sys.cpp` | the C library the chips call (newlib's and libstdc++'s headers, neither linked) |
+| `hirav/ti99_api.h` | the machine as the frontend sees it (plain C) |
+| `hirav/keymap.h` | characters as the TI's keys (shared with the host reference) |
+| `ti99sim.cpp` | the frontend: window, sound, keys, files, settings |
+| `host/tihost.cpp` | the same machine built for the host: the reference `emu/tests/ti99sim.sh` holds the app to |
+
+## The ROMs and modules
+
+None are in the repo (`.gitignore`). V9t9's names: in a `roms` folder
+(`/sd/roms/ti99/`, `/net/roms/ti99/`) `994aROM.Bin` (8 KiB), `994AGROM.Bin`
+(24 KiB) and, for speech, `SpchROM.Bin` (32 KiB); modules in a `modules`
+folder (`/sd/roms/ti99/modules/`, ...) as `NAMEC.Bin` (ROM at >6000),
+`NAMED.Bin` (its second bank) and `NAMEG.Bin` (GROMs from >6000).
+`TI99sim.app MunchMn` starts it; `autostart = yes` (the default) presses a key
+at the title screen and 2 at the menu.
+
+## Changes to the chips
+
+Every one is under `#if defined( HIRAV )` and commented `Hira-V:`
+(`grep -rn Hira-V ti99sim/`), except the `sizeof` noted below.
+
+- `common.hpp`: the byte order from the compiler (`__BYTE_ORDER__`); newlib
+  and macOS have no `<endian.h>`.
+- `cBaseObject.hpp/.cpp`: the reference count a plain `size_t` (no A
+  extension: an atomic read-modify-write is a libcall the image refuses), and
+  `delete this` without `try`.
+- `device.cpp`: unrecognised CRU and memory accesses are not pooled in
+  `std::map`s (a debugging aid; the map's tree code is in libstdc++).
+- `istateobject.hpp`, `stateobject.cpp`: saved machine images are not taken
+  (they need iostreams, `<filesystem>`, `from_chars`, `std::map`); the
+  chips' `SaveState`/`ParseState` still link, against stubs.
+- `ti994a.cpp`: the console is always given (no search for `TI-994A.ctg`);
+  the retrace interval without `dynamic_cast` (no RTTI); no saved images.
+- `opcodes.cpp/.hpp`: `HiravRun(until)` runs to a clock (a display frame's
+  50000 cycles); IDLE stops at that clock and waits again from the next
+  frame. `MemFlags` on the heap (a static 64 KiB array is 64 KiB of zeros in
+  the image).
+- `tms9900.cpp`: `MemTrapIndex` on the heap; `memset(MemFlags, ..., 0x10000)`
+  rather than `sizeof(MemFlags)` (now a pointer).
+- `tms5220.cpp/.hpp`: the speech ROM handed over by the frontend
+  (`hirav_speech_rom`), not searched for; a FIFO that runs dry while a frame
+  is read sets `m_Underflow` instead of throwing, and `ReadFrame` undoes the
+  frame as upstream's `catch` does.
+- `tms9900.cpp`, `tms9918a.cpp`, `tms9919.cpp`: unused includes guarded.
+
+## What the glue does differently from ti99sim's frontend
+
+- **One CPU thread, frame-paced.** ti99sim runs the CPU on its own thread,
+  throttled to 3 MHz, with the VDP's retrace every 50000 cycles from a timer
+  hook. Here the frontend runs exactly 50000 cycles a display frame
+  (`HiravRun`), then the retrace -- 60.000 Hz against the TI's 59.94.
+- **Sound against the CPU's clock.** The sound chip and speech synthesizer are
+  rendered up to the CPU's clock at every write to either, at every speech
+  read, during the speech chip's FIFO-full stall, and to the end of the frame:
+  800 samples a frame, so the speech FIFO drains at the rate the CPU fills it,
+  without ti99sim's audio thread.
+- **The picture** is drawn whole at the retrace from video memory (Graphics
+  I/II, Multicolour, Text; sprites with the four-a-line limit ti99sim works
+  out), in ti99sim's first palette, transparent as the backdrop.
+- **Keys** are by character (ti99sim's table); a key let go in the frame it
+  went down is held three frames.
+
+## Open
+
+- Disks (the disk controller, `Disk.Bin`, V9t9 `.dsk` images), save states,
+  inverted (379-style) bank switching, scaling, joystick 2.
