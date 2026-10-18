@@ -354,6 +354,16 @@ UINT8 cTI994A::TrapFunction( void *ptr, int type, bool read, ADDRESS address, UI
 	cTI994A *pThis = static_cast<cTI994A *>( ptr );
 	UINT8 retVal = value;
 
+#if defined( HIRAV )
+	// Hira-V: the cartridge port sees both bytes of every write (the 8-bit
+	// multiplexer writes the word), so a byte written to an odd address
+	// switches the bank too -- Protector II switches with MOVB @>7FFE,@>7FFF
+	if(( read == false ) && ( type == TRAP_BANK_SWITCH ))
+	{
+		return pThis->BankSwitch( address, value );
+	}
+#endif
+
 	if(( address & 1 ) == 0 )
 	{
 		if( read == true )

@@ -46,6 +46,10 @@ Every one is under `#if defined( HIRAV )` and commented `Hira-V:`
   chips' `SaveState`/`ParseState` still link, against stubs.
 - `ti994a.cpp`: the console is always given (no search for `TI-994A.ctg`);
   the retrace interval without `dynamic_cast` (no RTTI); no saved images.
+- `ti994a.cpp`: a write to an odd address switches the cartridge's bank
+  too (the cartridge port sees both bytes of the word); upstream drops it, and
+  Protector II, Moon Patrol and Picnic Paranoia, which switch with `MOVB` to
+  >7FFF, never leave bank 0.
 - `opcodes.cpp/.hpp`: `HiravRun(until)` runs to a clock (a display frame's
   50000 cycles); IDLE stops at that clock and waits again from the next
   frame. `MemFlags` on the heap (a static 64 KiB array is 64 KiB of zeros in
