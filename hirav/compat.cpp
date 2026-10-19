@@ -10,8 +10,8 @@
 //   - stdio: fprintf/printf/puts/fwrite to the app's console (the chips' few
 //     messages), sprintf/snprintf (ti99sim's debugging text).
 //   - rand: the speech chip's unvoiced excitation.
-//   - <math.h> (double): sin (the speech chip's resampling filter, made once
-//     at start-up), floor, ceil and fmod (its resampling, per sample).
+//   - <math.h>: sin (the speech chip's resampling filter), floor, ceil and fmod
+//     (its resampling, per sample) are the math library's (payload/libm/).
 //   - the std::__throw_* the containers name (there are no exceptions: a
 //     report and exit), and newlib's _impure_ptr (what stdout and stderr read).
 //
@@ -180,64 +180,8 @@ void abort(void) { fatal("ti99: abort()"); }
  *  <math.h> (double)
  */
 
-static const double kHalfPi = 1.57079632679489661923;
-static const double kMagic = 6755399441055744.0;		// 1.5 x 2^52: adding and taking it away rounds to an integer
-
-double fabs(double x) { return x < 0 ? -x : x; }
-
-// Whole numbers, without libm's floor or a conversion to a 64-bit integer
-// (libgcc): round to nearest by kMagic, then step to the side wanted. Values
-// past 2^52 are whole already.
-double floor(double x)
-{
-	if (!(fabs(x) < 4503599627370496.0)) return x;
-	const double r = (x + kMagic) - kMagic;
-	return r > x ? r - 1.0 : r;
-}
-double ceil(double x)
-{
-	if (!(fabs(x) < 4503599627370496.0)) return x;
-	const double r = (x + kMagic) - kMagic;
-	return r < x ? r + 1.0 : r;
-}
-// x - y * trunc(x / y): for the resampler's small positive values
-double fmod(double x, double y)
-{
-	const double q = x / y;
-	const double t = q < 0 ? ceil(q) : floor(q);
-	return x - t * y;
-}
-
-// sin and cos of x in [-pi/4, pi/4]: Taylor series to x^17 and x^16 (error
-// below 1e-16 there). FrodoC64's.
-static double sin_r(double x)
-{
-	const double x2 = x * x;
-	double t = x, s = x;
-	for (int k = 1; k <= 8; ++k) { t *= -x2 / ((2 * k) * (2 * k + 1)); s += t; }
-	return s;
-}
-static double cos_r(double x)
-{
-	const double x2 = x * x;
-	double t = 1, s = 1;
-	for (int k = 1; k <= 8; ++k) { t *= -x2 / ((2 * k - 1) * (2 * k)); s += t; }
-	return s;
-}
-double sin(double x)
-{
-	// x = q * pi/2 + r, |r| <= pi/4 (|x| far below 2^31 * pi/2 here: the
-	// resampling filter's table, |x| <= 5 pi)
-	const double q = (x / kHalfPi + kMagic) - kMagic;
-	const double r = (x - q * 1.57079632679489655800) - q * 6.12323399573676603587e-17;
-	switch (int32_t(q) & 3) {
-		case 0: return sin_r(r);
-		case 1: return cos_r(r);
-		case 2: return -sin_r(r);
-		default: return -cos_r(r);
-	}
-}
-
+// sin, floor, ceil, fmod and fabs are the math library's (payload/libm/,
+// linked into every program).
 
 // 64-bit division (__udivdi3 and its kin): user/div64.cpp, linked into every program.
 
