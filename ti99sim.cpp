@@ -5,6 +5,9 @@
 //   TI99sim MunchMn            the module MunchMnC.Bin / MunchMnD.Bin / MunchMnG.Bin
 //   TI99sim /sd/x/ParsecG.Bin  the same, by any one of its files
 //   launch TI99sim Parsec      (the terminal: a word that is a program runs it)
+//   ... --1x .. --4x           the picture 1 to 4 times as big (2x if not given),
+//                                cut to what the screen holds
+//   ... --no-border            the VDP's 256 x 192 screen alone, its border cropped
 //
 // THE CORE is ti99sim's chips (TI99sim/ti99sim/, TI99sim/README.hira-v.md),
 // the machine around them hirav/glue.cpp, and the C library they call
@@ -57,6 +60,7 @@
 // Every 10 s it says what a display frame's emulation took; on closing, what
 // it measured.
 #include "libu.hpp"
+#include "magnify.hpp"
 #include "ucfg.hpp"
 #include "hirav/ti99_api.h"
 #include "hirav/keymap.h"
@@ -99,6 +103,7 @@ i16       g_samples[2048];
 i32  g_win = -1;
 u8*  g_canvas = nullptr;
 u32  g_stride = 0;
+u32  g_px = 0, g_py = 0, g_pw = kW, g_ph = kH;  // the part of the picture shown (--no-border: the screen)
 u32  g_cw = kW, g_ch = kH;
 u32  g_canvas_id = 0;
 i32  g_ox = 0, g_oy = 0;
@@ -123,8 +128,8 @@ void say(const char* s) { Line().s("ti99: ").s(s).out(); }
 //  The picture
 // ---------------------------------------------------------------------------
 void layout() {
-    g_ox = (i32(g_cw) - i32(kW)) / 2;
-    g_oy = (i32(g_ch) - i32(kH)) / 2;
+    g_ox = (i32(g_cw) - i32(g_pw)) / 2;
+    g_oy = (i32(g_ch) - i32(g_ph)) / 2;
     if (g_ox > 0) g_ox &= ~3;
     g_clear = (1u << kBuffers) - 1u;
 }
@@ -165,9 +170,9 @@ void picture() {
     if (g_clear >> b & 1u) { memset(base, kBlack, g_stride * g_ch); g_clear &= ~(1u << b); }
     const u32 sx = g_ox < 0 ? u32(-g_ox) : 0u, sy = g_oy < 0 ? u32(-g_oy) : 0u;
     const u32 dx = g_ox > 0 ? u32(g_ox) : 0u, dy = g_oy > 0 ? u32(g_oy) : 0u;
-    const u32 w = kW - sx < g_cw - dx ? kW - sx : g_cw - dx;
-    const u32 h = kH - sy < g_ch - dy ? kH - sy : g_ch - dy;
-    const u8* src = ti99_bitmap() + sy * kW + sx;
+    const u32 w = g_pw - sx < g_cw - dx ? g_pw - sx : g_cw - dx;
+    const u32 h = g_ph - sy < g_ch - dy ? g_ph - sy : g_ch - dy;
+    const u8* src = ti99_bitmap() + (g_py + sy) * kW + g_px + sx;
     u8* dst = base + dy * g_stride + dx;
     for (u32 y = 0; y < h; ++y, src += kW, dst += g_stride) memcpy(dst, src, w);
     present(b);
@@ -425,22 +430,26 @@ bool find_module(const char* arg, char* base) {
 // ---------------------------------------------------------------------------
 //  Setting up
 // ---------------------------------------------------------------------------
-bool open_window(const char* title, const ucfg::State& state) {
+bool open_window(const char* title, const ucfg::State& state, const Args& args) {
     usys::WmCreate req{};
-    req.w = kW; req.h = kH;
-    req.bg = 0xFF000000u;
-    req.flags = usys::WM_INDEXED8 | usys::WM_FRAME_EVENTS;
-    req.buffers = kBuffers;
     usys::WmGeometry geo{};
-    if (wm_geometry(-1, &geo) == 0) {
-        ui::fit::Place p{-1, -1, i32(kW), i32(kH)};
+    const bool have_geo = wm_geometry(-1, &geo) == 0;
+    // 2x unless --1x .. --4x, cut to what the screen holds (user/magnify.hpp)
+    if (magnify::no_border(args)) { g_px = TI99_BORDER_X; g_py = TI99_BORDER_Y; g_pw = 256; g_ph = 192; }
+    const u32 mag = magnify::choose(args, g_pw, g_ph, 2, have_geo ? &geo : nullptr);
+    req.w = g_pw; req.h = g_ph;
+    req.bg = 0xFF000000u;
+    req.flags = usys::WM_INDEXED8 | usys::WM_FRAME_EVENTS | magnify::flag(mag);
+    req.buffers = kBuffers;
+    if (have_geo) {
+        ui::fit::Place p{-1, -1, i32(g_pw * mag), i32(g_ph * mag)};      // the window: magnified
         state.get("main.x", p.x); state.get("main.y", p.y);
         if (p.x < 0 && p.y < 0) {
             p.x = (geo.screen_w - (p.w + geo.left + geo.right)) / 2;
             p.y = (geo.screen_h - (p.h + geo.top + geo.bottom)) / 2;
         }
         p = ui::fit::window(p, ui::fit::Screen{geo.screen_w, geo.screen_h, geo.left, geo.top, geo.right, geo.bottom});
-        req.x = p.x; req.y = p.y; req.w = u32(p.w); req.h = u32(p.h);
+        req.x = p.x; req.y = p.y;                                    // the canvas stays g_pw x g_ph
     } else {
         req.flags |= usys::WM_PLACE_AUTO;
     }
@@ -499,7 +508,7 @@ int umain(const Args& args) {
     if (!rom || !grom) return 1;
 
     char arg[kPath] = {};
-    if (args.count() > 1) args[1].copy_to(arg, kPath - 1);
+    if (const u32 i = magnify::plain(args)) args[i].copy_to(arg, kPath - 1);
     static char base[kPath];
     u8 *c = nullptr, *d = nullptr, *g = nullptr;
     u32 cn = 0, dn = 0, gn = 0;
@@ -536,7 +545,7 @@ int umain(const Args& args) {
         for (const char* s = name; *s && n + 1 < sizeof title; ++s) title[n++] = *s;
         title[n] = 0;
     }
-    if (!open_window(title, *state)) return 1;
+    if (!open_window(title, *state, args)) return 1;
     if (!open_sound()) { wm_destroy(g_win); return 1; }
 
     usys::AudioRing& h = g_abuf->h;
