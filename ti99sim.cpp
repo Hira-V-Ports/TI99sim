@@ -87,7 +87,6 @@ constexpr u32 kRing = 4096;               // samples (mono): over 5 frames
 constexpr u32 kPath = 256;
 constexpr u8  kBlack = 1;                 // TI colour 1
 constexpr u32 kReportFrames = 600;        // the periodic line: every 10 s
-constexpr u32 kExt = 0x100;               // keys.hpp: the E0 page of a Set-2 code
 
 struct alignas(16) AudioBuf {
     usys::AudioRing h;
@@ -213,23 +212,23 @@ void run_frame() {
 // ---------------------------------------------------------------------------
 //  Keys
 // ---------------------------------------------------------------------------
-// Joystick 1 from the keypad (its Set-2 codes, Num Lock on or off) and the arrows.
+// Joystick 1 from the keypad (by position: USB usages, Num Lock on or off) and the arrows.
 constexpr u32 kStickUp = 1, kStickDown = 2, kStickLeft = 4, kStickRight = 8, kStickFire = 16;
 u32 stick_bits(u32 code) {
     switch (code) {
-    case 0x75: case kExt | 0x75: return kStickUp;                 // keypad 8, arrow up
-    case 0x72: case kExt | 0x72: return kStickDown;               // keypad 2, arrow down
-    case 0x6B: case kExt | 0x6B: return kStickLeft;               // keypad 4, arrow left
-    case 0x74: case kExt | 0x74: return kStickRight;              // keypad 6, arrow right
-    case 0x6C: return kStickUp | kStickLeft;                      // keypad 7
-    case 0x7D: return kStickUp | kStickRight;                     // keypad 9
-    case 0x69: return kStickDown | kStickLeft;                    // keypad 1
-    case 0x7A: return kStickDown | kStickRight;                   // keypad 3
-    case 0x70: case 0x73: return kStickFire;                      // keypad 0, 5
+    case usys::HID_KEY_KP_8: case usys::HID_KEY_UP: return kStickUp;                 // keypad 8, arrow up
+    case usys::HID_KEY_KP_2: case usys::HID_KEY_DOWN: return kStickDown;               // keypad 2, arrow down
+    case usys::HID_KEY_KP_4: case usys::HID_KEY_LEFT: return kStickLeft;               // keypad 4, arrow left
+    case usys::HID_KEY_KP_6: case usys::HID_KEY_RIGHT: return kStickRight;              // keypad 6, arrow right
+    case usys::HID_KEY_KP_7: return kStickUp | kStickLeft;                      // keypad 7
+    case usys::HID_KEY_KP_9: return kStickUp | kStickRight;                     // keypad 9
+    case usys::HID_KEY_KP_1: return kStickDown | kStickLeft;                    // keypad 1
+    case usys::HID_KEY_KP_3: return kStickDown | kStickRight;                   // keypad 3
+    case usys::HID_KEY_KP_0: case usys::HID_KEY_KP_5: return kStickFire;                      // keypad 0, 5
     }
     return 0;
 }
-bool keypad(u32 code) { return !(code & kExt) && stick_bits(code); }
+bool keypad(u32 code) { return code >= usys::HID_KEY_KP_1 && code <= usys::HID_KEY_KP_0 && stick_bits(code); }
 
 void stick(u32 bits, bool down) {
     g_stick = down ? g_stick | bits : g_stick & ~bits;
@@ -266,7 +265,7 @@ bool named(u32 key, Ti99Keys& k) {
 
 void key(const usys::WmEvent& e) {
     const bool down = e.y & usys::KEY_PRESSED;
-    const u32 code = e.a & 0x1FFu;
+    const u32 code = usys::key_usage(e.a);
     ti99_alpha_lock(e.y & usys::MOD_CAPS ? 1 : 0);
     if (down && (e.y & usys::KEY_REPEAT)) return;      // the TI repeats keys itself
     if (down) {

@@ -45,7 +45,7 @@ const uint8_t * ti99_bitmap(void);
 const uint32_t * ti99_palette(void);
 
 // The keyboard: the TI's keys (TI99_K_*, ti99sim's VIRTUAL_KEY_E) that the
-// host key `sym` (0-510: the frontend's own numbering, its Set-2 code) holds
+// host key `sym` (0-510: the frontend's own numbering, its USB usage) holds
 // down -- one or two (k2 0: none) -- or lets go (down 0). hide_shift: while
 // held, the TI does not see its SHIFT (a character the host types with Shift
 // that the TI types without, or with FCTN). A key let go in the frame it went
