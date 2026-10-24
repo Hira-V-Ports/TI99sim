@@ -1,0 +1,4 @@
+# TI99sim.app's words, in English. The window shows only the machine's screen;
+# its title is the module's name.
+info.name        = TI-99/Sim
+info.description = A TI-99/4A with speech: TI99sim.app MODULE.

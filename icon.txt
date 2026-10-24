@@ -1,0 +1,24 @@
+# TI99sim.app: the TI-99/4A -- silver top, black keyboard, the cartridge slot at the right
+S = #c8c8cc
+D = #8c8c94
+K = #202024
+G = #5c5c64
+W = #e8e8ec
+R = #c02020
+16:
+................
+................
+................
+................
+SSSSSSSSSSSSSSSS
+SWWWWWWWWWWWDDDS
+SKKKKKKKKKKSGGGS
+SKGKGKGKGKKSDDDS
+SKKKKKKKKKKSSSSS
+SKGKGKGKGKKSSRSS
+SKKKKKKKKKKSSSSS
+SKKGGGGGGKKSSSSS
+DDDDDDDDDDDDDDDD
+................
+................
+................
