@@ -11,7 +11,7 @@
 //     messages), sprintf/snprintf (ti99sim's debugging text).
 //   - rand: the speech chip's unvoiced excitation.
 //   - <math.h>: sin (the speech chip's resampling filter), floor, ceil and fmod
-//     (its resampling, per sample) are the math library's (payload/umath/).
+//     (its resampling, per sample) are the math library's (software/lib/umath/).
 //   - the std::__throw_* the containers name (there are no exceptions: a
 //     report and exit), and newlib's _impure_ptr (what stdout and stderr read).
 //
@@ -180,7 +180,7 @@ void abort(void) { fatal("ti99: abort()"); }
  *  <math.h> (double)
  */
 
-// sin, floor, ceil, fmod and fabs are the math library's (payload/umath/,
+// sin, floor, ceil, fmod and fabs are the math library's (software/lib/umath/,
 // linked into every program).
 
 // 64-bit division (__udivdi3 and its kin): user/div64.cpp, linked into every program.
