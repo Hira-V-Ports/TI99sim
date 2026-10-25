@@ -19,12 +19,21 @@ controller and disk tools, or its utilities.
 | `ti99sim.cpp` | the frontend: window, sound, keys, files, settings |
 | `host/tihost.cpp` | the same machine built for the host: the reference `emu/tests/ti99sim.sh` holds the app to |
 
+## Status
+
+Built for both machines (`DYN_APPS` in `software/Makefile`). Checked in the
+emulator against the host reference (`emu/tests/ti99sim.sh`). Not run yet on
+the Blackhole: its machine had no TI-99 ROMs on 2026-10-23
+(`hw_platform/blackhole/docs/Porting.md` §14). The picture is magnified by the
+window manager: 2× by default, `--1x`..`--4x` to choose.
+
 ## The ROMs and modules
 
 None are in the repo (`.gitignore`). V9t9's names: in a `roms` folder
-(`/sd/roms/ti99/`, `/net/roms/ti99/`) `994aROM.Bin` (8 KiB), `994AGROM.Bin`
-(24 KiB) and, for speech, `SpchROM.Bin` (32 KiB); modules in a `modules`
-folder (`/sd/roms/ti99/modules/`, ...) as `NAMEC.Bin` (ROM at >6000),
+(`/net/data/roms/ti99/`, `/sd/data/roms/ti99/`) `994aROM.Bin` (8 KiB),
+`994AGROM.Bin` (24 KiB) and, for speech, `SpchROM.Bin` (32 KiB); modules,
+which are game assets, in a `modules` folder (`/net/data/assets/ti99/`,
+`/sd/data/assets/ti99/`) as `NAMEC.Bin` (ROM at >6000),
 `NAMED.Bin` (its second bank) and `NAMEG.Bin` (GROMs from >6000).
 `TI99sim.app MunchMn` starts it; `autostart = yes` (the default) presses a key
 at the title screen and 2 at the menu.
@@ -36,8 +45,9 @@ Every one is under `#if defined( HIRAV )` and commented `Hira-V:`
 
 - `common.hpp`: the byte order from the compiler (`__BYTE_ORDER__`); newlib
   and macOS have no `<endian.h>`.
-- `cBaseObject.hpp/.cpp`: the reference count a plain `size_t` (no A
-  extension: an atomic read-modify-write is a libcall the image refuses), and
+- `cBaseObject.hpp/.cpp`: the reference count a plain `size_t` (the Tang's A25
+  has no A extension: an atomic read-modify-write is a libcall the image
+  refuses), and
   `delete this` without `try`.
 - `device.cpp`: unrecognised CRU and memory accesses are not pooled in
   `std::map`s (a debugging aid; the map's tree code is in libstdc++).
@@ -82,4 +92,4 @@ Every one is under `#if defined( HIRAV )` and commented `Hira-V:`
 ## Open
 
 - Disks (the disk controller, `Disk.Bin`, V9t9 `.dsk` images), save states,
-  inverted (379-style) bank switching, scaling, joystick 2.
+  inverted (379-style) bank switching, joystick 2.
