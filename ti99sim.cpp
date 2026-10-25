@@ -27,9 +27,9 @@
 //
 // THE SETTINGS, /sd/config/TI99sim/app.cfg over app.base.cfg (ucfg):
 //
-//   roms = /sd/roms/ti99/              where the ROMs are; one line a folder, in order
-//   modules = /sd/roms/ti99/modules/   where a module's NAME is looked for; likewise
-//   autostart = yes                    a module's program started by itself (no: the title screen)
+//   roms = /sd/data/roms/ti99/       where the ROMs are; one line a folder, in order
+//   modules = /sd/data/assets/ti99/  where a module's NAME is looked for; likewise
+//   autostart = yes                  a module's program started by itself (no: the title screen)
 //
 // THE CLOCK. The TI-99/4A's VDP makes 59.94 pictures a second; here it makes
 // one a display frame, 60.000, the CPU's 3 MHz divided among them (50000
@@ -377,7 +377,7 @@ template <class F> void each_folder(const char* key, const char* d1, const char*
 
 u8* load_rom(const char* name, u32 size, const char* what, bool needed) {
     u8* found = nullptr;
-    each_folder("roms", "/sd/roms/ti99/", "/net/roms/ti99/", [&](const char* dir) {
+    each_folder("roms", "/net/data/roms/ti99/", "/sd/data/roms/ti99/", [&](const char* dir) {
         if (found) return;
         char path[kPath];
         join(path, kPath, dir, name);
@@ -415,7 +415,7 @@ bool find_module(const char* arg, char* base) {
         return false;
     }
     bool found = false;
-    each_folder("modules", "/sd/roms/ti99/modules/", "/net/roms/ti99/modules/", [&](const char* dir) {
+    each_folder("modules", "/net/data/assets/ti99/", "/sd/data/assets/ti99/", [&](const char* dir) {
         if (found) return;
         char path[kPath];
         for (const char* ext : { "C.Bin", "G.Bin" }) {
@@ -433,7 +433,7 @@ bool open_window(const char* title, const ucfg::State& state, const Args& args) 
     usys::WmCreate req{};
     usys::WmGeometry geo{};
     const bool have_geo = wm_geometry(-1, &geo) == 0;
-    // 2x unless --1x .. --4x, cut to what the screen holds (user/magnify.hpp)
+    // 2x unless --1x .. --4x, cut to what the screen holds (apps/common/magnify.hpp)
     if (magnify::no_border(args)) { g_px = TI99_BORDER_X; g_py = TI99_BORDER_Y; g_pw = 256; g_ph = 192; }
     const u32 mag = magnify::choose(args, g_pw, g_ph, 2, have_geo ? &geo : nullptr);
     req.w = g_pw; req.h = g_ph;
