@@ -21,11 +21,12 @@ controller and disk tools, or its utilities.
 
 ## Status
 
-Built for both machines (`DYN_APPS` in `software/Makefile`). Checked in the
-emulator against the host reference (`emu/tests/ti99sim.sh`). Not run yet on
-the Blackhole: its machine had no TI-99 ROMs on 2026-10-23
-(`hw_platform/blackhole/docs/Porting.md` §14). The picture is magnified by the
-window manager: 2× by default, `--1x`..`--4x` to choose.
+Built for both machines (`DYN_APPS` in `software/Makefile`), and tested working
+on both, the Tang and the Blackhole (2026-10-26). Checked in the emulator against
+the host reference (`emu/tests/ti99sim.sh`); its speed on the board is not
+measured. The picture is magnified by the
+window manager: 2× by default, `--1x`..`--4x` to choose; `--no-border` shows
+the VDP's 256 × 192 screen alone.
 
 ## The ROMs and modules
 
