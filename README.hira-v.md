@@ -24,9 +24,13 @@ controller and disk tools, or its utilities.
 Built for both machines (`DYN_APPS` in `software/Makefile`), and tested working
 on both, the Tang and the Blackhole (2026-10-26). Checked in the emulator against
 the host reference (`emu/tests/ti99sim.sh`); its speed on the board is not
-measured. The picture is magnified by the
-window manager: 2× by default, `--1x`..`--4x` to choose; `--no-border` shows
-the VDP's 256 × 192 screen alone.
+measured. The picture is a canvas view of the machine's own size, drawn by the window manager at the
+window's size, box-filtered (`software/apps/common/picture.hpp`). Drag the frame to any size: the
+picture fits inside, centred, with its proportions kept; let go and the window shrinks round it.
+Ctrl+F11 / Ctrl+F12 step to the next whole size down / up (¼ to 4×); it never goes below ¼ or
+above 4×. It opens at the size it last had (`state.cfg` `main.w`/`main.h`), or with
+`--size=WxH`, `--size=I:O` (input to output pixels: `2:1` half, `1:3` three times) or
+`--size=auto` (the biggest whole size that fits the screen, 2× at most; also the first time). `--no-border` shows the VDP's 256 × 192 screen alone.
 
 ## The ROMs and modules
 
