@@ -93,8 +93,13 @@ Every one is under `#if defined( HIRAV )` and commented `Hira-V:`
   out), in ti99sim's first palette, transparent as the backdrop.
 - **Keys** are by character (ti99sim's table); a key let go in the frame it
   went down is held three frames.
+- **The TI's own keys and its joysticks** are game controls (docs/Gamepads.md,
+  "TI99sim"): FCTN, CTRL, the FCTN keys by name (DEL, INS, ERASE, CLEAR, BEGIN,
+  PROC'D, AID, REDO, BACK, QUIT, the arrows) and joysticks 1 and 2, bound to keys
+  and/or a game controller in `controls.cfg`; Ctrl+F2 opens the dialog. Joystick 1
+  defaults to the keypad, and the arrows to FCTN+E S D X.
 
 ## Open
 
 - Disks (the disk controller, `Disk.Bin`, V9t9 `.dsk` images), save states,
-  inverted (379-style) bank switching, joystick 2.
+  inverted (379-style) bank switching.

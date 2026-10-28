@@ -49,13 +49,18 @@
 // The PC keys with no TI character:
 //
 //   Alt, Windows   FCTN                     Ctrl           CTRL
-//   arrows         FCTN+E S D X, and joystick 1
-//   Backspace      FCTN+S (left)            Delete         FCTN+1 (DEL)
-//   Insert         FCTN+2 (INS)             Tab            FCTN+7 (AID)
-//   Esc            FCTN+9 (BACK)            F1..F10        FCTN+1..FCTN+0
-//   F11            FCTN+= (QUIT)            F12            reset
-//   keypad         joystick 1 (0 or 5: fire)
-//   Pause          pause
+//   arrows         FCTN+E S D X             Backspace      FCTN+S (left)
+//   Delete         FCTN+1 (DEL)             Insert         FCTN+2 (INS)
+//   Tab            FCTN+7 (AID)             Esc            FCTN+9 (BACK)
+//   F1..F10        FCTN+1..FCTN+0           F11            FCTN+= (QUIT)
+//   F12            reset                    Pause          pause
+//
+// THE TI'S OWN KEYS AND ITS JOYSTICKS are game controls too (lib/libu/upadmap.hpp;
+// docs/Gamepads.md "TI99sim"): FCTN, CTRL, the FCTN keys by name (DEL, INS, ERASE, CLEAR, BEGIN,
+// PROC'D, AID, REDO, BACK, QUIT, the arrows) and both joysticks, each bound to keys and/or a game
+// controller's controls, in /sd/config/TI99sim/controls.cfg over controls.base.cfg (the keys
+// above; joystick 1 on the keypad: 8 2 4 6, 0 fire). Ctrl+F2 opens the system's dialog for them.
+// A key bound to one is the function's; the table above is for the keys that are not.
 //
 // Every 10 s it says what a display frame's emulation took; on closing, what
 // it measured.
@@ -65,6 +70,7 @@
 #include "hirav/ti99_api.h"
 #include "hirav/keymap.h"
 #include "ui/fit.hpp"
+#include "upadmap.hpp"                     // the game controls (lib/libu)
 
 using namespace u;
 
@@ -115,7 +121,8 @@ u32  g_queued = 0;
 // State.
 bool g_paused = false;
 bool g_quit = false;
-u32  g_stick = 0;                          // joystick 1: the kStick* held, keypad and arrows
+upadmap::Input* g_controls = nullptr;       // the TI's own keys and its joysticks (game controls)
+upadmap::Edges  g_edges;
 
 // Measured.
 u32 g_frames = 0, g_pictures = 0, g_drops = 0, g_extra = 0, g_skipped = 0, g_late = 0;
@@ -206,8 +213,11 @@ void sound_out(u32 n, const i16* from) {
 // ---------------------------------------------------------------------------
 //  One display frame
 // ---------------------------------------------------------------------------
+void controls_frame();                     // (Keys, below)
+
 void run_frame() {
     const Clock t0 = clock();
+    controls_frame();                                  // the TI's keys pressed and let go, the joysticks
     ti99_frame(g_samples, int(g_per));
     picture();
     sound_out(g_per, g_samples);
@@ -226,29 +236,39 @@ void run_frame() {
 // ---------------------------------------------------------------------------
 //  Keys
 // ---------------------------------------------------------------------------
-// Joystick 1 from the keypad (by position: USB usages, Num Lock on or off) and the arrows.
-constexpr u32 kStickUp = 1, kStickDown = 2, kStickLeft = 4, kStickRight = 8, kStickFire = 16;
-u32 stick_bits(u32 code) {
-    switch (code) {
-    case usys::HID_KEY_KP_8: case usys::HID_KEY_UP: return kStickUp;                 // keypad 8, arrow up
-    case usys::HID_KEY_KP_2: case usys::HID_KEY_DOWN: return kStickDown;               // keypad 2, arrow down
-    case usys::HID_KEY_KP_4: case usys::HID_KEY_LEFT: return kStickLeft;               // keypad 4, arrow left
-    case usys::HID_KEY_KP_6: case usys::HID_KEY_RIGHT: return kStickRight;              // keypad 6, arrow right
-    case usys::HID_KEY_KP_7: return kStickUp | kStickLeft;                      // keypad 7
-    case usys::HID_KEY_KP_9: return kStickUp | kStickRight;                     // keypad 9
-    case usys::HID_KEY_KP_1: return kStickDown | kStickLeft;                    // keypad 1
-    case usys::HID_KEY_KP_3: return kStickDown | kStickRight;                   // keypad 3
-    case usys::HID_KEY_KP_0: case usys::HID_KEY_KP_5: return kStickFire;                      // keypad 0, 5
-    }
-    return 0;
-}
-bool keypad(u32 code) { return code >= usys::HID_KEY_KP_1 && code <= usys::HID_KEY_KP_0 && stick_bits(code); }
+// The game controls: the TI's keys (one or two: FCTN and another) or a joystick's direction.
+constexpr u8 kUp = 1, kDown = 2, kLeft = 4, kRight = 8, kFire = 16;
+struct Function { const char* name; u8 k1, k2, stick, bit; };
+constexpr Function kFunctions[] = {
+    {"FCTN", TI99_K_FCTN, TI99_K_NONE, 0, 0}, {"CTRL", TI99_K_CTRL, TI99_K_NONE, 0, 0},
+    {"Up (FCTN+E)", TI99_K_FCTN, TI99_K_E, 0, 0}, {"Down (FCTN+X)", TI99_K_FCTN, TI99_K_X, 0, 0},
+    {"Left (FCTN+S)", TI99_K_FCTN, TI99_K_S, 0, 0}, {"Right (FCTN+D)", TI99_K_FCTN, TI99_K_D, 0, 0},
+    {"DEL (FCTN+1)", TI99_K_FCTN, TI99_K_1, 0, 0}, {"INS (FCTN+2)", TI99_K_FCTN, TI99_K_2, 0, 0},
+    {"ERASE (FCTN+3)", TI99_K_FCTN, TI99_K_3, 0, 0}, {"CLEAR (FCTN+4)", TI99_K_FCTN, TI99_K_4, 0, 0},
+    {"BEGIN (FCTN+5)", TI99_K_FCTN, TI99_K_5, 0, 0}, {"PROC'D (FCTN+6)", TI99_K_FCTN, TI99_K_6, 0, 0},
+    {"AID (FCTN+7)", TI99_K_FCTN, TI99_K_7, 0, 0}, {"REDO (FCTN+8)", TI99_K_FCTN, TI99_K_8, 0, 0},
+    {"BACK (FCTN+9)", TI99_K_FCTN, TI99_K_9, 0, 0}, {"QUIT (FCTN+=)", TI99_K_FCTN, TI99_K_EQUALS, 0, 0},
+    {"Joystick 1 up", 0, 0, 1, kUp}, {"Joystick 1 down", 0, 0, 1, kDown}, {"Joystick 1 left", 0, 0, 1, kLeft},
+    {"Joystick 1 right", 0, 0, 1, kRight}, {"Joystick 1 fire", 0, 0, 1, kFire},
+    {"Joystick 2 up", 0, 0, 2, kUp}, {"Joystick 2 down", 0, 0, 2, kDown}, {"Joystick 2 left", 0, 0, 2, kLeft},
+    {"Joystick 2 right", 0, 0, 2, kRight}, {"Joystick 2 fire", 0, 0, 2, kFire},
+};
+constexpr u32 kFunctionCount = sizeof kFunctions / sizeof kFunctions[0];
+constexpr u32 kFunctionSym = 256;              // a function's own key number for ti99_keys: 256 + it
 
-void stick(u32 bits, bool down) {
-    g_stick = down ? g_stick | bits : g_stick & ~bits;
-    const int x = (g_stick & kStickRight ? 1 : 0) - (g_stick & kStickLeft ? 1 : 0);
-    const int y = (g_stick & kStickUp ? 1 : 0) - (g_stick & kStickDown ? 1 : 0);
-    ti99_joystick(0, x, y, g_stick & kStickFire ? 1 : 0);
+// Once a frame: each function pressed or let go (its TI keys held while it is), and each joystick
+// as its functions are held.
+void controls_frame() {
+    if (!g_controls) return;
+    g_controls->poll();
+    g_edges.each(*g_controls, 0, [](u32 f, bool down) {
+        if (kFunctions[f].k1) ti99_keys(kFunctionSym + f, down ? 1 : 0, kFunctions[f].k1, kFunctions[f].k2, 0);
+    });
+    u8 j[3] = {};
+    for (u32 f = 0; f < kFunctionCount; ++f) if (kFunctions[f].stick && g_controls->down(0, f)) j[kFunctions[f].stick] |= kFunctions[f].bit;
+    g_controls->end_frame();
+    for (int s = 1; s <= 2; ++s)
+        ti99_joystick(s - 1, (j[s] & kRight ? 1 : 0) - (j[s] & kLeft ? 1 : 0), (j[s] & kUp ? 1 : 0) - (j[s] & kDown ? 1 : 0), j[s] & kFire ? 1 : 0);
 }
 
 // A named key's TI keys; false for one that has none.
@@ -279,6 +299,11 @@ bool named(u32 key, Ti99Keys& k) {
 
 void key(const usys::WmEvent& e) {
     if (g_pic.key(e)) return;                         // Ctrl+F11 / Ctrl+F12: the next whole size (picture.hpp)
+    if (upadmap::dialog_key(e)) {                     // Ctrl+F2: the game controls' dialog
+        if (g_controls && g_controls->open_dialog("TI99sim", nullptr, 0) <= 0) say("the controls dialog would not start");
+        return;
+    }
+    if (g_controls) g_controls->key(e);
     const bool down = e.y & usys::KEY_PRESSED;
     const u32 code = usys::key_usage(e.a);
     ti99_alpha_lock(e.y & usys::MOD_CAPS ? 1 : 0);
@@ -291,10 +316,7 @@ void key(const usys::WmEvent& e) {
         }
         if (e.x == usys::KEY_F12) { ti99_reset(); say("reset"); return; }
     }
-    if (const u32 bits = stick_bits(code)) {
-        stick(bits, down);
-        if (keypad(code)) return;                      // the arrows are FCTN+ESDX too
-    }
+    if (down && g_controls && g_controls->key_bound(0, u8(code))) return;   // a function's key (controls_frame)
     if (!down) { ti99_keys(code, 0, 0, 0, 0); return; }
     Ti99Keys k;
     if (e.x && named(u32(e.x), k)) { ti99_keys(code, 1, k.k1, k.k2, 0); return; }
@@ -306,7 +328,8 @@ void key(const usys::WmEvent& e) {
 
 void release_all() {
     ti99_release_keys();
-    g_stick = 0;
+    if (g_controls) g_controls->all_up();
+    g_edges.release(0, [](u32, bool) {});
 }
 
 u32  g_due = 0;
@@ -517,6 +540,17 @@ int umain(const Args& args) {
     Line().s("ti99: speech synthesizer ").s(speech ? "fitted (SpchROM.Bin found)" : "not fitted (no SpchROM.Bin)").out();
 
     const int bad = ti99_init(rom, grom, speech, say);
+    {
+        // The game controls: controls.cfg beside the settings, over its base (upadmap).
+        static char name[96], cpath[256];
+        static const char* names[kFunctionCount];
+        for (u32 f = 0; f < kFunctionCount; ++f) names[f] = kFunctions[f].name;
+        ucfg::app_name(args, name, sizeof name);
+        cat(cpath, sizeof cpath, "/sd/config/", name, "/controls.cfg");
+        g_controls = new upadmap::Input();
+        g_controls->begin(cpath, names, kFunctionCount, 1);
+        if (!g_controls->load()) Line().s("ti99: controls: neither ").s(cpath).s(" nor its .base.cfg").out();
+    }
     free(rom); free(grom); free(speech);    // the machine keeps its own copies
     if (bad) return 1;                      // why: the machine said
     if (arg[0]) {
