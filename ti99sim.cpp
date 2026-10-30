@@ -34,7 +34,7 @@
 // THE CLOCK. The TI-99/4A's VDP makes 59.94 pictures a second; here it makes
 // one a display frame, 60.000, the CPU's 3 MHz divided among them (50000
 // cycles), 0.1% fast. The sound chip and the speech synthesizer are made
-// against the CPU's time, 800 samples a display frame -- what the audio service
+// against the CPU's time, 800 samples a display frame -- what the Audio Service
 // plays -- so the two cannot drift. The window asks for WM_EV_FRAME, one a
 // display frame: the display is the clock, as in QuickNES.app.
 //
