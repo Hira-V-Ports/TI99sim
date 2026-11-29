@@ -65,6 +65,7 @@
 // Every 10 s it says what a display frame's emulation took; on closing, what
 // it measured.
 #include "libu.hpp"
+#include "audiostream.hpp"         // the sound: a planar stream (u::audio::Stream, docs/Audio-Graph.md §9)
 #include "picture.hpp"
 #include "ucfg.hpp"
 #include "hirav/ti99_api.h"
@@ -94,13 +95,7 @@ constexpr u32 kPath = 256;
 constexpr u8  kBlack = 1;                 // TI colour 1
 constexpr u32 kReportFrames = 600;        // the periodic line: every 10 s
 
-struct alignas(16) AudioBuf {
-    usys::AudioRing h;
-    i16 s[kRing];
-};
-
-AudioBuf* g_abuf = nullptr;
-i32       g_stream = -1;
+constinit u::audio::Stream g_snd;   // the sound: mono, 16-bit, a planar stream
 u32       g_per = 0;
 i16       g_samples[2048];
 
@@ -202,11 +197,12 @@ void picture() {
 //  The sound
 // ---------------------------------------------------------------------------
 void sound_out(u32 n, const i16* from) {
-    usys::AudioRing& h = g_abuf->h;
+    usys::AudioRing& h = g_snd.header();
     const u32 room = audio_space(&h, kRing);
     if (n > room) n = room;
     const u32 w = h.write;
-    for (u32 i = 0; i < n; ++i) g_abuf->s[(w + i) % kRing] = from ? from[i] : i16(0);
+    int16_t* const plane = g_snd.s16(0);
+    for (u32 i = 0; i < n; ++i) plane[(w + i) % kRing] = from ? from[i] : i16(0);
     __atomic_store_n(&h.write, w + n, __ATOMIC_RELEASE);
 }
 
@@ -488,18 +484,11 @@ bool open_window(const char* title, const ucfg::State& state, const Args& args) 
 }
 
 bool open_sound() {
-    g_abuf = static_cast<AudioBuf*>(aligned_alloc(16, sizeof(AudioBuf)));
-    if (!g_abuf) return false;
-    g_abuf->h = usys::AudioRing{};
-    usys::AudioOpen ao{};
-    ao.ring = uintptr_t(g_abuf);
-    ao.samples = kRing;
-    ao.channels = 1;
-    ao.volume = usys::AUDIO_UNITY;
-    ao.pan = 0;
-    g_stream = audio_open(&ao);
-    g_per = ao.per_frame;
-    if (g_stream < 0) { Line().s("ti99: no sound: ").d(g_stream).out(); return false; }
+    u::audio::Stream::Config sc;
+    sc.channels = 1; sc.sample = u::audio::Sample::S16; sc.samples = kRing;
+    const i32 e = g_snd.open(sc);
+    g_per = g_snd.per_frame();
+    if (e < 0) { Line().s("ti99: no sound: ").d(e).out(); return false; }
     if (g_per != 800) Line().s("ti99: the mixer takes ").d(g_per).s(" samples a frame, not 800").out();
     if (g_per > sizeof g_samples / sizeof g_samples[0]) g_per = sizeof g_samples / sizeof g_samples[0];
     return true;
@@ -577,7 +566,7 @@ int umain(const Args& args) {
     if (!open_window(title, *state, args)) return 1;
     if (!open_sound()) { wm_destroy(g_win); return 1; }
 
-    usys::AudioRing& h = g_abuf->h;
+    usys::AudioRing& h = g_snd.header();
     sound_out(kLead * g_per, nullptr);
     while (!g_quit) {
         events(true);
@@ -592,8 +581,8 @@ int umain(const Args& args) {
         }
     }
 
-    const u32 underruns = g_abuf->h.underruns;
-    audio_close(g_stream);
+    const u32 underruns = g_snd.header().underruns;
+    g_snd.close();
     g_pic.save(*state);                               // where it was and how big, for next time
     report(underruns);
     wm_destroy(g_win);
