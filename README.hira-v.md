@@ -21,8 +21,8 @@ controller and disk tools, or its utilities.
 
 ## Status
 
-Built for both machines (`DYN_APPS` in `software/Makefile`), and tested working
-on both, the Tang and the Blackhole (2026-10-26). Checked in the emulator against
+Built for every machine (`DYN_APPS` in `software/Makefile`), and tested working
+on the Tang and the Blackhole (2026-10-26). Checked in the emulator against
 the host reference (`emu/tests/ti99sim.sh`); its speed on the board is not
 measured. The picture is a canvas view of the machine's own size, drawn by the window manager at the
 window's size, box-filtered (`software/apps/common/picture.hpp`). Drag the frame to any size: the
