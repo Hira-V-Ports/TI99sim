@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
 #pragma once
 // ti99_api.h -- the machine (hirav/glue.cpp, hosted C++ with ti99sim's chips)
 // as the frontend (TI99sim/ti99sim.cpp, freestanding) sees it (Hira-V; not part

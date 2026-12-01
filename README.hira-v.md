@@ -2,7 +2,7 @@
 
 A TI-99/4A with its 32K memory expansion and speech synthesizer, from Marc
 Rousseau's [TI-99/Sim](https://www.mrousseau.org/programs/ti99sim/) 0.16.0
-(GPLv2 or later, as its source files say: `LICENCE.txt`; the `ti99sim/COPYING`
+(GPLv2 or later, as its source files say: `LICENSE.txt`; the `ti99sim/COPYING`
 upstream ships is the Library GPL's text instead). Only its chips are taken: the TMS9900
 CPU (`tms9900.cpp`, `opcodes.cpp`), the TMS9901 (keyboard, joysticks, timer),
 the TMS9918A VDP's registers and memory, the TMS9919 sound chip's registers,

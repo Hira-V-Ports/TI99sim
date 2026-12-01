@@ -18,11 +18,11 @@ Hira-V as an app bundle. Hira-V's `software/ports/README.md` describes them all.
 
 ## Licence
 
-GPL-2.0-or-later, as every source file's notice says: [LICENCE.txt](LICENCE.txt) has the full GPL
+GPL-2.0-or-later, as every source file's notice says: [LICENSE.txt](LICENSE.txt) has the full GPL
 version 2 text. Note: the `COPYING` upstream ships, kept at
-[ti99sim/COPYING](ti99sim/COPYING), is the GNU *Library* GPL version 2, not the GPL; LICENCE.txt
+[ti99sim/COPYING](ti99sim/COPYING), is the GNU *Library* GPL version 2, not the GPL; LICENSE.txt
 follows the source files' notices. Linked into one program with Hira-V's glue, `TI99sim.app` as a
-whole is GPL. Hira-V's own files here (below) have no licence stated yet: Hira-V itself names none (see LICENCE.txt).
+whole is GPL. Hira-V's own files here (the table below) are under the Mozilla Public License 2.0 (MPL-2.0), as is the Hira-V SDK the port builds against; each of their source files carries MPL-2.0's notice, and the MPL-2.0 text is at the end of LICENSE.txt. `hirav/glue.cpp`, `hirav/keymap.h` also hold code or tables taken from upstream, so they carry no MPL notice; LICENSE.txt says why. MPL-2.0 is compatible with the GPL (it names the GPL as a Secondary License, MPL-2.0 §3.3), so these files can be part of the GPL app, which is distributed under the GPL with its full source.
 
 ## What Hira-V changed and added
 

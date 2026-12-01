@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
 // ti99sim -- TI99sim.app: Marc Rousseau's TI-99/Sim, a TI-99/4A with its 32K
 // memory expansion and speech synthesizer, in a window.
 //
