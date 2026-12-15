@@ -343,7 +343,7 @@ void tick(u16 fc) {
 void events(bool block) {
     usys::WmEvent ev[16];
     for (u32 flags = block ? usys::WM_WAIT_BLOCK : 0u;; flags = 0) {
-        const i32 n = wm_wait(ev, 16, flags);
+        const i32 n = g_pic.wait(ev, 16, flags);   // (less the toolkit's: picture.hpp)
         if (n <= 0) return;
         for (i32 i = 0; i < n; ++i) {
             const usys::WmEvent& e = ev[i];
@@ -479,7 +479,7 @@ bool open_window(const char* title, const ucfg::State& state, const Args& args) 
     u32* pal = reinterpret_cast<u32*>(uintptr_t(cq.palette));
     const u32* vdp = ti99_palette();
     for (u32 i = 0; i < 256; ++i) pal[i] = i < 16 ? vdp[i] : 0xFF000000u;
-    wm_title(g_win, ustr(title));
+    g_pic.title(title);                    // shaped in the theme's UI font (ui.lib)
     memset(g_canvas, kBlack, g_stride * g_ch);
     g_clear &= ~1u;
     present(0);
