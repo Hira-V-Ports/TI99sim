@@ -7,7 +7,8 @@
 //
 //   TI99sim                    the console's title screen (TI BASIC)
 //   TI99sim MunchMn            the module MunchMnC.Bin / MunchMnD.Bin / MunchMnG.Bin
-//   TI99sim /sd/x/ParsecG.Bin  the same, by any one of its files
+//   TI99sim /local/disks/sys/x/ParsecG.Bin
+//                              the same, by any one of its files
 //   launch TI99sim Parsec      (the terminal: a word that is a program runs it)
 //   ... --1x .. --4x           the picture 1 to 4 times as big (2x if not given),
 //                                cut to what the screen holds
@@ -29,11 +30,13 @@
 // `roms` folder. With the speech synthesizer's ROM there too (SpchROM.Bin,
 // 32 KiB), the console has one, and the games that speak, speak.
 //
-// THE SETTINGS, /sd/config/TI99sim/app.cfg over app.base.cfg (ucfg):
+// THE SETTINGS, /local/disks/sys/config/TI99sim/app.cfg over app.base.cfg (ucfg):
 //
-//   roms = /sd/data/roms/ti99/       where the ROMs are; one line a folder, in order
-//   modules = /sd/data/assets/ti99/  where a module's NAME is looked for; likewise
-//   autostart = yes                  a module's program started by itself (no: the title screen)
+//   roms = /local/disks/sys/data/roms/ti99/       where the ROMs are; one line a folder, in order
+//                                                 unset: roms/ti99/ in each data folder (SYS_DIR)
+//   modules = /local/disks/sys/data/assets/ti99/  where a module's NAME is looked for; likewise
+//                                                 unset: assets/ti99/ in each data folder (SYS_DIR)
+//   autostart = yes                               a module's program started by itself (no: the title screen)
 //
 // THE CLOCK. The TI-99/4A's VDP makes 59.94 pictures a second; here it makes
 // one a display frame, 60.000, the CPU's 3 MHz divided among them (50000
@@ -62,7 +65,7 @@
 // THE TI'S OWN KEYS AND ITS JOYSTICKS are game controls too (lib/libu/upadmap.hpp;
 // docs/Gamepads.md "TI99sim"): FCTN, CTRL, the FCTN keys by name (DEL, INS, ERASE, CLEAR, BEGIN,
 // PROC'D, AID, REDO, BACK, QUIT, the arrows) and both joysticks, each bound to keys and/or a game
-// controller's controls, in /sd/config/TI99sim/controls.cfg over controls.base.cfg (the keys
+// controller's controls, in /local/disks/sys/config/TI99sim/controls.cfg over controls.base.cfg (the keys
 // above; joystick 1 on the keypad: 8 2 4 6, 0 fire). Ctrl+F2 opens the system's dialog for them.
 // A key bound to one is the function's; the table above is for the keys that are not.
 //
@@ -398,15 +401,11 @@ void join(char* d, u32 cap, const char* dir, const char* name, const char* ext =
     cat(d + u::strlen(d), cap - u::strlen(d), ext);
 }
 
-ucfg::Cfg g_config;                         // /sd/config/TI99sim/app[.base].cfg
-
-template <class F> void each_folder(const char* key, const char* d1, const char* d2, F&& look) {
-    if (g_config.each(key, [&](const char* dir, u32) { look(dir); }) == 0) { look(d1); look(d2); }
-}
+ucfg::Cfg g_config;                         // config/TI99sim/app[.base].cfg
 
 u8* load_rom(const char* name, u32 size, const char* what, bool needed) {
     u8* found = nullptr;
-    each_folder("roms", "/net/data/roms/ti99/", "/sd/data/roms/ti99/", [&](const char* dir) {
+    ucfg::each_folder(g_config, "roms", usys::DIR_DATA, "roms/ti99/", [&](const char* dir) {
         if (found) return;
         char path[kPath];
         join(path, kPath, dir, name);
@@ -444,7 +443,7 @@ bool find_module(const char* arg, char* base) {
         return false;
     }
     bool found = false;
-    each_folder("modules", "/net/data/assets/ti99/", "/sd/data/assets/ti99/", [&](const char* dir) {
+    ucfg::each_folder(g_config, "modules", usys::DIR_DATA, "assets/ti99/", [&](const char* dir) {
         if (found) return;
         char path[kPath];
         for (const char* ext : { "C.Bin", "G.Bin" }) {
@@ -535,11 +534,10 @@ int umain(const Args& args) {
     const int bad = ti99_init(rom, grom, speech, say);
     {
         // The game controls: controls.cfg beside the settings, over its base (upadmap).
-        static char name[96], cpath[256];
+        static char cpath[256];
         static const char* names[kFunctionCount];
         for (u32 f = 0; f < kFunctionCount; ++f) names[f] = kFunctions[f].name;
-        ucfg::app_name(args, name, sizeof name);
-        cat(cpath, sizeof cpath, "/sd/config/", name, "/controls.cfg");
+        if (!u::dir_path(usys::DIR_CONFIG, usys::DIR_APP | usys::DIR_WRITE, "controls.cfg", cpath, sizeof cpath)) cpath[0] = 0;
         g_controls = new upadmap::Input();
         g_controls->begin(cpath, names, kFunctionCount, 1);
         if (!g_controls->load()) Line().s("ti99: controls: neither ").s(cpath).s(" nor its .base.cfg").out();

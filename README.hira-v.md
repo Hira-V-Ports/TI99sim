@@ -36,10 +36,10 @@ above 4×. It opens at the size it last had (`state.cfg` `main.w`/`main.h`), or 
 ## The ROMs and modules
 
 None are in the repo (`.gitignore`). V9t9's names: in a `roms` folder
-(`/net/data/roms/ti99/`, `/sd/data/roms/ti99/`) `994aROM.Bin` (8 KiB),
+(`/net/data/roms/ti99/`, `/local/disks/sys/data/roms/ti99/`) `994aROM.Bin` (8 KiB),
 `994AGROM.Bin` (24 KiB) and, for speech, `SpchROM.Bin` (32 KiB); modules,
 which are game assets, in a `modules` folder (`/net/data/assets/ti99/`,
-`/sd/data/assets/ti99/`) as `NAMEC.Bin` (ROM at >6000),
+`/local/disks/sys/data/assets/ti99/`) as `NAMEC.Bin` (ROM at >6000),
 `NAMED.Bin` (its second bank) and `NAMEG.Bin` (GROMs from >6000).
 `TI99sim.app MunchMn` starts it; `autostart = yes` (the default) presses a key
 at the title screen and 2 at the menu.

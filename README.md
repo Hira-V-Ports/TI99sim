@@ -66,8 +66,8 @@ Built for every Hira-V machine (`DYN_APPS` in Hira-V's `software/Makefile`): the
 
 The console's ROM and GROM and, for speech, the speech ROM, under V9t9's names (`994aROM.Bin`,
 `994AGROM.Bin`, `SpchROM.Bin`), in the settings' `roms` folders: `/net/data/roms/ti99/`, then
-`/sd/data/roms/ti99/`. Modules (game cartridges) as V9t9 files (`NAMEC.Bin`, `NAMED.Bin`,
-`NAMEG.Bin`) in the `modules` folders: `/net/data/assets/ti99/`, then `/sd/data/assets/ti99/`. None
+`/local/disks/sys/data/roms/ti99/`. Modules (game cartridges) as V9t9 files (`NAMEC.Bin`, `NAMED.Bin`,
+`NAMEG.Bin`) in the `modules` folders: `/net/data/assets/ti99/`, then `/local/disks/sys/data/assets/ti99/`. None
 are in this repository (`.gitignore` keeps out `roms/`, `*.Bin`, `*.bin`, `*.dsk`).
 
 ROMs, disk images and game data are never committed to this repository.
@@ -89,7 +89,7 @@ TI99sim --3x Parsec         the picture 1 to 4 times as big (--1x .. --4x); --no
 
 ### Settings
 
-`/sd/config/TI99sim/app.cfg` over `app.base.cfg`: `roms` (folders the console's ROM and GROM, and
+`/local/disks/sys/config/TI99sim/app.cfg` over `app.base.cfg`: `roms` (folders the console's ROM and GROM, and
 the speech ROM, are looked for in), `modules` (folders a module's name is looked for in),
 `autostart` (`yes`: a module's program started by itself).
 
@@ -102,7 +102,7 @@ Enter is ENTER.
 ### The controls
 
 The TI's own keys and both joysticks are game controls (Hira-V's docs/Gamepads.md, "TI99sim"), each bound
-to keys and/or a game controller's controls, in `/sd/config/TI99sim/controls.cfg` over
+to keys and/or a game controller's controls, in `/local/disks/sys/config/TI99sim/controls.cfg` over
 `controls.base.cfg`. **Ctrl+F2** opens the Controls dialog. A key bound to a function is the
 function's, not typed.
 
